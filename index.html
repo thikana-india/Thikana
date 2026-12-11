@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thikana - Find PG and Rooms</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #bbcee0; color: #222; }
+  header { background: #8e938d; color: rgb(72, 66, 66); padding: 20px; text-align: center; }
+  header h1 { font-size: 28px; }
+  header p { margin-top: 6px; font-size: 14px; opacity: 0.9; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 15px; background: white; justify-content: center; }
+  .filters input, .filters select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  .filters input { min-width: 220px; }
+  .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  .card img { width: 100%; height: 170px; object-fit: cover; background: #ddd; }
+  .card-body { padding: 14px; }
+  .card h3 { font-size: 18px; margin-bottom: 4px; }
+  .area { color: #666; font-size: 14px; margin-bottom: 6px; }
+  .rent { color: #1a7f37; font-weight: bold; font-size: 18px; margin-bottom: 6px; }
+  .tags span { display: inline-block; background: #eef2f7; padding: 3px 8px; border-radius: 12px; font-size: 12px; margin: 2px 2px 2px 0; }
+  .buttons { display: flex; gap: 8px; margin-top: 12px; }
+  .buttons a { flex: 1; text-align: center; padding: 9px; border-radius: 6px; text-decoration: none; color: white; font-size: 14px; }
+  .call { background: #b8e70e; }
+  .whatsapp { background: #f0e8ea; }
+  #message { text-align: center; padding: 30px; color: #666; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Thikana</h1>
+  <p>Find your PG, room or hostel in Kolkata and Guwahati</p>
+</header>
+
+<div class="filters">
+  <input type="text" id="searchBox" placeholder="Search by name or area...">
+  <select id="cityFilter">
+    <option value="">All Cities</option>
+    <option value="Kolkata">Kolkata</option>
+    <option value="Guwahati">Guwahati</option>
+  </select>
+  <select id="genderFilter">
+    <option value="">Boys / Girls / Both</option>
+    <option value="Boys">Boys</option>
+    <option value="Girls">Girls</option>
+    <option value="Both">Both</option>
+  </select>
+  <select id="budgetFilter">
+    <option value="">Any Budget</option>
+    <option value="3000">Up to Rs 3000</option>
+    <option value="8000">Up to Rs 8000</option>
+    <option value="12000">Up to Rs 12000</option>
+  </select>
+</div>
+
+<div id="message">Loading PGs...</div>
+<div class="container" id="pgList"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== PASTE YOUR DETAILS BELOW (keep the quotation marks) =====
+  const SUPABASE_URL = "https://bdgtgcmzplijirxvgijm.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_ZFtrfIKPyRn_HfJx6nvuYA_LVU7AphL";
+  // ================================================================
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let pgs = [];
+
+  const list = document.getElementById("pgList");
+  const message = document.getElementById("message");
+  const searchBox = document.getElementById("searchBox");
+  const cityFilter = document.getElementById("cityFilter");
+  const genderFilter = document.getElementById("genderFilter");
+  const budgetFilter = document.getElementById("budgetFilter");
+
+  function safe(text) {
+    const div = document.createElement("div");
+    div.textContent = text == null ? "" : text;
+    return div.innerHTML;
+  }
+
+  async function loadPGs() {
+    const { data, error } = await db
+      .from("listings")
+      .select("*")
+      .eq("approved", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      message.textContent = "Could not load PGs. Please check your URL and key. Error: " + error.message;
+      return;
+    }
+    pgs = data;
+    showPGs();
+  }
+
+  function showPGs() {
+    const text = searchBox.value.toLowerCase();
+    const city = cityFilter.value;
+    const gender = genderFilter.value;
+    const budget = budgetFilter.value;
+
+    const result = pgs.filter(function (pg) {
+      const matchText = pg.name.toLowerCase().includes(text) || pg.area.toLowerCase().includes(text);
+      const matchCity = city === "" || pg.city === city;
+      const matchGender = gender === "" || pg.gender === gender;
+      const matchBudget = budget === "" || pg.rent <= Number(budget);
+      return matchText && matchCity && matchGender && matchBudget;
+    });
+
+    list.innerHTML = "";
+    message.textContent = result.length === 0 ? "No PG found. Try changing the filters." : "";
+
+    result.forEach(function (pg) {
+      const card = document.createElement("div");
+      card.className = "card";
+      const image = pg.image_url ? pg.image_url : "https://picsum.photos/seed/" + pg.id + "/400/300";
+      card.innerHTML =
+        '<img src="' + safe(image) + '" alt="' + safe(pg.name) + '">' +
+        '<div class="card-body">' +
+          '<h3>' + safe(pg.name) + '</h3>' +
+          '<div class="area">' + safe(pg.area) + ', ' + safe(pg.city) + '</div>' +
+          '<div class="rent">Rs ' + safe(pg.rent) + ' / month</div>' +
+          '<div class="tags">' +
+            '<span>' + safe(pg.gender) + '</span>' +
+            '<span>' + (pg.food ? 'Food included' : 'No food') + '</span>' +
+            '<span>' + (pg.ac ? 'AC' : 'Non-AC') + '</span>' +
+            (pg.wifi ? '<span>Wi-Fi</span>' : '') +
+          '</div>' +
+          '<div class="buttons">' +
+            '<a class="call" href="tel:+' + safe(pg.phone) + '">Call</a>' +
+            '<a class="whatsapp" href="https://wa.me/' + safe(pg.phone) + '" target="_blank">WhatsApp</a>' +
+          '</div>' +
+        '</div>';
+      list.appendChild(card);
+    });
+  }
+
+  searchBox.addEventListener("input", showPGs);
+  cityFilter.addEventListener("change", showPGs);
+  genderFilter.addEventListener("change", showPGs);
+  budgetFilter.addEventListener("change", showPGs);
+
+  loadPGs();
+</script>
+
+</body>
+</html>
