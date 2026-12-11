@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thikana - Add your PG</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #bbcee0; font-family: Arial, sans-serif; color: #222; }
+  header { background: #8e938d; padding: 20px; text-align: center; }
+  .box { max-width: 520px; margin: 20px auto; background: white; padding: 20px; border-radius: 10px; }
+  label { display: block; margin-top: 12px; font-size: 14px; color: #555; }
+  input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  .row input { width: auto; }
+  button { width: 100%; margin-top: 18px; padding: 12px; background: #1a7f37; color: white; border: 0; border-radius: 6px; font-size: 16px; }
+  #status { margin-top: 14px; text-align: center; }
+  a { display: block; text-align: center; margin: 10px; }
+</style>
+</head>
+<body>
+<header><h1>Thikana</h1><p>Add your PG, room or hostel</p></header>
+<div class="box">
+  <form id="pgForm">
+    <label>PG name<input id="name" required></label>
+    <label>City
+      <select id="city" required>
+        <option value="Kolkata">Kolkata</option>
+        <option value="Guwahati">Guwahati</option>
+      </select>
+    </label>
+    <label>Area<input id="area" required></label>
+    <label>For
+      <select id="gender" required>
+        <option value="Boys">Boys</option>
+        <option value="Girls">Girls</option>
+        <option value="Both">Both</option>
+      </select>
+    </label>
+    <label>Rent per month (Rs)<input id="rent" type="number" required></label>
+    <label>Phone number<input id="phone" required></label>
+    <label>Photo link (optional)<input id="image_url"></label>
+    <div class="row"><input type="checkbox" id="food"> Food included</div>
+    <div class="row"><input type="checkbox" id="ac"> AC</div>
+    <div class="row"><input type="checkbox" id="wifi"> Wi-Fi</div>
+    <button type="submit">Submit for approval</button>
+    <div id="status"></div>
+  </form>
+</div>
+<a href="index.html">Back to all PGs</a>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const client = supabase.createClient('https://bdgtgcmzplijirxvgijm.supabase', 'sb_publishable_ZFtrfIKPyRn_HfJx6nvuYA_LVU7AphL');
+  const form = document.getElementById('pgForm');
+  const status = document.getElementById('status');
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    status.textContent = 'Sending...';
+    const row = {
+      name: document.getElementById('name').value.trim(),
+      city: document.getElementById('city').value,
+      area: document.getElementById('area').value.trim(),
+      gender: document.getElementById('gender').value,
+      rent: Number(document.getElementById('rent').value),
+      phone: document.getElementById('phone').value.trim(),
+      image_url: document.getElementById('image_url').value.trim() || null,
+      food: document.getElementById('food').checked,
+      ac: document.getElementById('ac').checked,
+      wifi: document.getElementById('wifi').checked,
+      approved: false
+    };
+    const { error } = await client.from('listings').insert(row);
+    if (error) {
+      status.textContent = 'Something went wrong: ' + error.message;
+    } else {
+      status.textContent = 'Thank you! Your PG will show after approval.';
+      form.reset();
+    }
+  });
+</script>
+</body>
+</html>
