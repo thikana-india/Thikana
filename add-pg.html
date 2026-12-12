@@ -4,32 +4,58 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Thikana - Add your PG</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #bbcee0; font-family: Arial, sans-serif; color: #222; }
-  header { background: #8e938d; padding: 20px; text-align: center; }
-  .box { max-width: 520px; margin: 20px auto; background: white; padding: 20px; border-radius: 10px; }
-  label { display: block; margin-top: 12px; font-size: 14px; color: #555; }
-  input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(160deg, #fdf2f8, #eef2ff 50%, #ecfeff); color: #334155; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #fbcfe8, #c7d2fe 55%, #a5f3fc); padding: 28px 20px 34px; text-align: center; border-radius: 0 0 36px 36px; box-shadow: 0 8px 24px rgba(99,102,241,0.15); }
+  .logo { display: inline-flex; align-items: center; gap: 12px; }
+  .logo-pin { width: 46px; height: 46px; background: linear-gradient(135deg, #f472b6, #818cf8); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(129,140,248,0.4); }
+  .logo-pin span { transform: rotate(45deg); font-size: 22px; }
+  .logo-text { font-size: 38px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(90deg, #db2777, #6366f1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { margin-top: 8px; font-size: 15px; color: #475569; }
+  .box { max-width: 520px; margin: -18px auto 30px; background: white; padding: 24px; border-radius: 20px; box-shadow: 0 10px 30px rgba(99,102,241,0.12); position: relative; }
+  label { display: block; margin-top: 14px; font-size: 14px; color: #64748b; }
+  input, select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+  input:focus, select:focus { outline: none; border-color: #818cf8; background: white; }
   .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
-  .row input { width: auto; }
-  button { width: 100%; margin-top: 18px; padding: 12px; background: #1a7f37; color: white; border: 0; border-radius: 6px; font-size: 16px; }
+  .row input { width: auto; margin-top: 0; }
+  button { width: 100%; margin-top: 20px; padding: 14px; background: linear-gradient(90deg, #f472b6, #818cf8); color: white; border: 0; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button:hover { opacity: 0.92; }
+  #locBtn { margin-top: 10px; background: linear-gradient(90deg, #38bdf8, #818cf8); padding: 11px; font-size: 15px; }
   #status { margin-top: 14px; text-align: center; }
-  a { display: block; text-align: center; margin: 10px; }
+  a.back { display: block; text-align: center; margin: 10px; color: #6366f1; }
+  #suggestions { position: absolute; left: 24px; right: 24px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.1); z-index: 1000; display: none; max-height: 220px; overflow-y: auto; }
+  #suggestions div { padding: 10px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
+  #suggestions div:hover { background: #eef2ff; }
+  #map { height: 260px; margin-top: 12px; border-radius: 14px; z-index: 1; }
+  .hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
 </style>
 </head>
 <body>
-<header><h1>Thikana</h1><p>Add your PG, room or hostel</p></header>
+<header>
+  <div class="logo">
+    <div class="logo-pin"><span>🏠</span></div>
+    <div class="logo-text">Thikana</div>
+  </div>
+  <p class="tagline">Your own place: PG, room and hostel</p>
+</header>
 <div class="box">
   <form id="pgForm">
     <label>PG name<input id="name" required></label>
-    <label>City
-      <select id="city" required>
-        <option value="Kolkata">Kolkata</option>
-        <option value="Guwahati">Guwahati</option>
-      </select>
+
+    <label>Search place or pincode
+      <input id="placeSearch" placeholder="Type city, area or pincode..." autocomplete="off">
     </label>
+    <div id="suggestions"></div>
+    <button type="button" id="locBtn">📍 Use my live location</button>
+    <div id="map"></div>
+    <p class="hint">You can also tap on the map or drag the pin to set the exact spot.</p>
+
+    <label>City<input id="city" required></label>
+    <label>State<input id="state"></label>
     <label>Area<input id="area" required></label>
+
     <label>For
       <select id="gender" required>
         <option value="Boys">Boys</option>
@@ -47,21 +73,96 @@
     <div id="status"></div>
   </form>
 </div>
-<a href="index.html">Back to all PGs</a>
+<a class="back" href="index.html">Back to all PGs</a>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const client = supabase.createClient('https://bdgtgcmzplijirxvgijm.supabase.co', 'sb_publishable_ZFtrfIKPyRn_HfJx6nvuYA_LVU7AphL');
   const form = document.getElementById('pgForm');
   const status = document.getElementById('status');
+  const searchBox = document.getElementById('placeSearch');
+  const sugBox = document.getElementById('suggestions');
+
+  let lat = null, lng = null;
+  const map = L.map('map').setView([22.9734, 78.6569], 4);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+  let marker = null;
+
+  function setPoint(la, ln, zoom) {
+    lat = la; lng = ln;
+    if (marker) { marker.setLatLng([la, ln]); }
+    else {
+      marker = L.marker([la, ln], { draggable: true }).addTo(map);
+      marker.on('dragend', function () { const p = marker.getLatLng(); setPoint(p.lat, p.lng); fillFromCoords(p.lat, p.lng); });
+    }
+    map.setView([la, ln], zoom || map.getZoom());
+  }
+
+  function fillAddress(a) {
+    const city = a.city || a.town || a.village || a.county || a.state_district || '';
+    const area = a.suburb || a.neighbourhood || a.road || a.city_district || '';
+    document.getElementById('city').value = city;
+    document.getElementById('state').value = a.state || '';
+    if (area) document.getElementById('area').value = area;
+  }
+
+  async function fillFromCoords(la, ln) {
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' + la + '&lon=' + ln);
+      const d = await r.json();
+      if (d.address) fillAddress(d.address);
+    } catch (err) { }
+  }
+
+  let timer = null;
+  searchBox.addEventListener('input', function () {
+    clearTimeout(timer);
+    const q = searchBox.value.trim();
+    if (q.length < 3) { sugBox.style.display = 'none'; return; }
+    timer = setTimeout(async function () {
+      try {
+        const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=in&limit=6&q=' + encodeURIComponent(q));
+        const list = await r.json();
+        sugBox.innerHTML = '';
+        list.forEach(function (item) {
+          const div = document.createElement('div');
+          div.textContent = item.display_name;
+          div.addEventListener('click', function () {
+            setPoint(Number(item.lat), Number(item.lon), 15);
+            fillAddress(item.address || {});
+            searchBox.value = item.display_name;
+            sugBox.style.display = 'none';
+          });
+          sugBox.appendChild(div);
+        });
+        sugBox.style.display = list.length ? 'block' : 'none';
+      } catch (err) { sugBox.style.display = 'none'; }
+    }, 500);
+  });
+
+  map.on('click', function (e) { setPoint(e.latlng.lat, e.latlng.lng); fillFromCoords(e.latlng.lat, e.latlng.lng); });
+
+  document.getElementById('locBtn').addEventListener('click', function () {
+    if (!navigator.geolocation) { status.textContent = 'Location is not supported on this device.'; return; }
+    status.textContent = 'Finding your location...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      setPoint(pos.coords.latitude, pos.coords.longitude, 16);
+      fillFromCoords(pos.coords.latitude, pos.coords.longitude);
+      status.textContent = '';
+    }, function () { status.textContent = 'Could not get location. Please allow location access.'; });
+  });
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     status.textContent = 'Sending...';
     const row = {
       name: document.getElementById('name').value.trim(),
-      city: document.getElementById('city').value,
+      city: document.getElementById('city').value.trim(),
+      state: document.getElementById('state').value.trim() || null,
       area: document.getElementById('area').value.trim(),
+      latitude: lat,
+      longitude: lng,
       gender: document.getElementById('gender').value,
       rent: Number(document.getElementById('rent').value),
       phone: document.getElementById('phone').value.trim(),
@@ -77,6 +178,7 @@
     } else {
       status.textContent = 'Thank you! Your PG will show after approval.';
       form.reset();
+      if (marker) { map.removeLayer(marker); marker = null; lat = null; lng = null; }
     }
   });
 </script>
