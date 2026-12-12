@@ -26,14 +26,32 @@
   .call { background: #b8e70e; }
   .whatsapp { background: #f0e8ea; }
   #message { text-align: center; padding: 30px; color: #666; }
+  <style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(160deg, #fdf2f8, #eef2ff 50%, #ecfeff); color: #334155; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #fbcfe8, #c7d2fe 55%, #a5f3fc); padding: 28px 20px 34px; text-align: center; border-radius: 0 0 36px 36px; box-shadow: 0 8px 24px rgba(99,102,241,0.15); }
+  .logo { display: inline-flex; align-items: center; gap: 12px; }
+  .logo-pin { width: 46px; height: 46px; background: linear-gradient(135deg, #f472b6, #818cf8); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(129,140,248,0.4); }
+  .logo-pin span { transform: rotate(45deg); font-size: 22px; }
+  .logo-text { font-size: 38px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(90deg, #db2777, #6366f1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { margin-top: 8px; font-size: 15px; color: #475569; }
+  .box { max-width: 520px; margin: -18px auto 30px; background: white; padding: 24px; border-radius: 20px; box-shadow: 0 10px 30px rgba(99,102,241,0.12); }
+  label { display: block; margin-top: 14px; font-size: 14px; color: #64748b; }
+  input, select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+  input:focus, select:focus { outline: none; border-color: #818cf8; background: white; }
+  button { width: 100%; margin-top: 20px; padding: 14px; background: linear-gradient(90deg, #f472b6, #818cf8); color: white; border: 0; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button:hover { opacity: 0.92; }
+</style>
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Thikana</h1>
-  <p>Find your PG, room or hostel in Kolkata and Guwahati</p>
-  <a href="add-pg.html" style="color:#222">+ Add your PG</a>
+  <div class="logo">
+    <div class="logo-pin"><span>🏠</span></div>
+    <div class="logo-text">Thikana</div>
+  </div>
+  <p class="tagline">Your own place: PG, room and hostel</p>
 </header>
 
 <div class="filters">
